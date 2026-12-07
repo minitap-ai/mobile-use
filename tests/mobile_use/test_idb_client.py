@@ -140,9 +140,11 @@ async def test_idb_describe_all(idb_client):
     """
     # Test describe_all with timeout
     try:
+        # The first accessibility query on a freshly booted simulator can take
+        # well over 10 seconds while accessibility services warm up.
         hierarchy = await asyncio.wait_for(
             idb_client.describe_all(),  # type: ignore
-            timeout=10.0,
+            timeout=45.0,
         )
         assert hierarchy is not None, "Hierarchy returned None"
         # IDB returns hierarchy as a list of accessibility elements
@@ -151,7 +153,7 @@ async def test_idb_describe_all(idb_client):
         if hierarchy:
             assert len(hierarchy) > 0, "Hierarchy is empty"
     except TimeoutError:
-        pytest.fail("describe_all timed out after 10 seconds")
+        pytest.fail("describe_all timed out after 45 seconds")
 
 
 @pytest.mark.asyncio
