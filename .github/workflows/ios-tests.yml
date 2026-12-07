@@ -8,7 +8,7 @@ on:
 
 jobs:
   ios-tests:
-    runs-on: macos-14  # macos-14 includes Xcode 15+ with iOS 17 simulators
+    runs-on: macos-15  # the macos-14 hosted image is retired; macos-15 ships Xcode 26 with iOS 26 simulators
     timeout-minutes: 30
     
     steps:
@@ -19,12 +19,12 @@ jobs:
         run: make simulator-list
 
       - name: Select Xcode version
-        run: sudo xcode-select -s /Applications/Xcode_15.2.app/Contents/Developer
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
 
       - name: Create and boot iOS Simulator
         run: |
-          # Create a new iOS 17.2 simulator for CI
-          UDID=$(xcrun simctl create "CI-iPhone-15" "iPhone 15" "iOS17.2")
+          # Create a new iOS 26.2 simulator for CI
+          UDID=$(xcrun simctl create "CI-iPhone-17-Pro" "iPhone 17 Pro" "iOS26.2")
           echo "Created simulator with UDID: $UDID"
           
           # Boot the simulator
@@ -39,8 +39,7 @@ jobs:
       - name: Install Homebrew dependencies
         run: |
           brew tap facebook/fb
-          # idb 1.5 requires macOS 15 and Xcode 26; macos-14 runners need v1.1.8.
-          git -C "$(brew --repository facebook/fb)" checkout --detach c0386793f59da10c619787f2aa18d938ef1d69c9
+          # idb 1.5 requires macOS 15 and Xcode 26, which this runner provides.
           brew trust --tap facebook/fb
           HOMEBREW_NO_AUTO_UPDATE=1 brew install idb-companion
 
