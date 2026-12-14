@@ -27,9 +27,11 @@ class Settings(BaseSettings):
     AZURE_API_KEY: SecretStr | None = None
     MINIMAX_API_KEY: SecretStr | None = None
     MINITAP_API_KEY: SecretStr | None = None
+    LITELLM_API_KEY: SecretStr | None = None
 
     OPENAI_BASE_URL: str | None = None
     AZURE_BASE_URL: str | None = None
+    LITELLM_API_BASE: str | None = None
     MINITAP_API_BASE_URL: str = "https://platform.minitap.ai/api/v1"
 
     ADB_HOST: str | None = None
@@ -99,7 +101,16 @@ def record_events(output_path: Path | None, events: list[str] | BaseModel | Any)
 ### LLM Configuration
 
 LLMProvider = Literal[
-    "openai", "google", "openrouter", "xai", "vertexai", "minitap", "anthropic", "azure", "minimax"
+    "openai",
+    "google",
+    "openrouter",
+    "xai",
+    "vertexai",
+    "minitap",
+    "anthropic",
+    "azure",
+    "minimax",
+    "litellm",
 ]
 LLMUtilsNode = Literal["outputter", "hopper", "video_analyzer"]
 LLMUtilsNodeWithFallback = LLMUtilsNode
@@ -126,6 +137,27 @@ def validate_vertex_ai_credentials():
         raise Exception(
             f"VertexAI requires valid Google Application Default Credentials (ADC): {e}"
         )
+
+
+def validate_litellm_model(name: str, model: str):
+    """Fail at startup, not on the first step, when LiteLLM cannot route the model.
+
+    Behind a LiteLLM proxy (LITELLM_API_BASE) any alias is valid. Without one the
+    model string must name its provider (e.g. "bedrock/...", "mistral/...") so
+    LiteLLM knows which API and credentials (the provider's usual env vars) to use.
+    """
+    if settings.LITELLM_API_BASE:
+        return
+    import litellm
+
+    try:
+        litellm.get_llm_provider(model)
+    except Exception as e:
+        raise Exception(
+            f"{name}: LiteLLM cannot tell which provider serves '{model}'. Use a "
+            "provider-prefixed model (e.g. 'bedrock/<model id>', 'mistral/mistral-large-latest') "
+            "or set LITELLM_API_BASE to a LiteLLM proxy."
+        ) from e
 
 
 class LLM(BaseModel):
@@ -160,6 +192,8 @@ class LLM(BaseModel):
             case "minimax":
                 if not settings.MINIMAX_API_KEY:
                     raise Exception(f"{name} requires MINIMAX_API_KEY in .env")
+            case "litellm":
+                validate_litellm_model(name, self.model)
 
     def __str__(self):
         return f"{self.provider}/{self.model}"

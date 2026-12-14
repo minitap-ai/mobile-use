@@ -1,7 +1,8 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Coroutine
-from typing import Any, Literal, TypeVar, overload
+from functools import cache
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, overload
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -21,6 +22,9 @@ from minitap.mobile_use.config import (
 )
 from minitap.mobile_use.context import MobileUseContext
 from minitap.mobile_use.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    from langchain_litellm import ChatLiteLLM
 
 # Logger for internal messages (ex: fallback)
 llm_logger = logging.getLogger(__name__)
@@ -220,6 +224,65 @@ def get_minimax_llm(model_name: str = "MiniMax-M2.7", temperature: float = 1) ->
     return client
 
 
+_LITELLM_PROXY_PREFIX = "litellm_proxy/"
+
+
+@cache
+def _chat_litellm_class() -> "type[ChatLiteLLM]":
+    """``ChatLiteLLM`` with a structured output method that fits the model.
+
+    Every agent node relies on ``with_structured_output``. ChatLiteLLM defaults to
+    ``json_schema``, which LiteLLM drops (``drop_params``) for models without
+    response schema support, so the schema would silently not be enforced. Those
+    models (and proxy aliases, whose capabilities LiteLLM cannot look up) use tool
+    calling instead. Imported lazily: litellm is slow to import.
+    """
+    import litellm
+    from langchain_litellm import ChatLiteLLM
+
+    class _ChatLiteLLM(ChatLiteLLM):
+        def with_structured_output(self, schema, *, method=None, **kwargs):  # type: ignore[override]
+            if method is None:
+                try:
+                    supported = litellm.supports_response_schema(model=self.model)
+                except Exception:
+                    supported = False
+                method = "json_schema" if supported else "function_calling"
+            if method == "json_schema":
+                # ChatLiteLLM turns strict=None into strict=True; OpenAI's strict mode
+                # rejects schemas with optional fields (e.g. CortexOutput). Match
+                # ChatOpenAI, which these schemas are written for.
+                kwargs.setdefault("strict", False)
+            return super().with_structured_output(schema, method=method, **kwargs)
+
+    return _ChatLiteLLM
+
+
+def get_litellm_llm(model_name: str, temperature: float = 1) -> "ChatLiteLLM":
+    """Any model LiteLLM can reach, e.g. ``bedrock/...``, ``mistral/...``, ``groq/...``.
+
+    Without LITELLM_API_BASE, LiteLLM calls the provider directly with its usual env
+    vars (AWS_*, MISTRAL_API_KEY, ...). With it, requests go to that LiteLLM proxy and
+    ``model_name`` is the proxy's model alias.
+    """
+    model = model_name
+    if settings.LITELLM_API_BASE and not model.startswith(_LITELLM_PROXY_PREFIX):
+        # An unprefixed alias would otherwise be routed by its name ("gemini-...")
+        # to that vendor's native API format instead of the proxy's.
+        model = _LITELLM_PROXY_PREFIX + model
+    api_key = settings.LITELLM_API_KEY.get_secret_value() if settings.LITELLM_API_KEY else None
+    return _chat_litellm_class()(
+        model=model,
+        temperature=temperature,
+        api_key=api_key,
+        api_base=settings.LITELLM_API_BASE,
+        max_retries=2,
+        # Upstreams reject OpenAI params they don't support (e.g. temperature on
+        # reasoning models, parallel_tool_calls); drop them instead of failing the step.
+        model_kwargs={"drop_params": True},
+    )
+
+
 @overload
 def get_llm(
     ctx: MobileUseContext,
@@ -284,6 +347,8 @@ def get_llm(
         return get_azure_llm(llm.model, temperature)
     elif llm.provider == "minimax":
         return get_minimax_llm(llm.model, temperature)
+    elif llm.provider == "litellm":
+        return get_litellm_llm(llm.model, temperature)
     elif llm.provider == "minitap":
         return get_minitap_llm(
             trace_id=ctx.trace_id,
