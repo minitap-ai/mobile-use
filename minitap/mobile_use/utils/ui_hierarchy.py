@@ -134,14 +134,31 @@ def get_bounds_for_element(element: dict) -> ElementBounds | None:
     return None
 
 
+_BOOLEAN_ATTRIBUTES = frozenset(
+    {
+        "checkable",
+        "checked",
+        "clickable",
+        "enabled",
+        "focusable",
+        "focused",
+        "long-clickable",
+        "longClickable",
+        "password",
+        "scrollable",
+        "selected",
+    }
+)
+
+
 def _without_defaults(element: dict) -> dict:
-    """Drop attributes that hold their default value ("false" or empty) and the
-    accessibilityText copy of content-desc. Nested children are kept."""
+    """Drop empty attributes and false boolean defaults, preserving text content.
+    Nested children are kept; duplicate accessibilityText is omitted."""
     out = {}
     for key, value in element.items():
         if key == "accessibilityText" and value == element.get("content-desc"):
             continue
-        if value in ("", "false"):
+        if value == "" or (key in _BOOLEAN_ATTRIBUTES and value == "false"):
             continue
         if key == "children" and isinstance(value, list):
             value = [_without_defaults(c) if isinstance(c, dict) else c for c in value]
