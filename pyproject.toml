@@ -17,7 +17,7 @@ dependencies = [
     # Capped to a minor: ExecutorToolNode subclasses langgraph-prebuilt's ToolNode private API,
     # which changes in minor releases (see #213). Bump deliberately; tests/mobile_use/test_executor_tool_node.py guards it.
     "langgraph>=1.2.0,<1.3.0",
-    "adbutils==2.9.3",
+    "adbutils==2.12.0",
     "langchain-google-genai>=4.0.0",
     "langchain>=1.0.0",
     "langchain-core>=1.0.0",
@@ -37,7 +37,7 @@ dependencies = [
     "psutil>=5.9.0",
     "langchain-google-vertexai>=3.0.0",
     "httpx>=0.28.1",
-    "uiautomator2>=3.5.0",
+    "uiautomator2==3.7.1",
     "fb-idb>=1.1.7",
     "facebook-wda>=1.5.4",
     "Appium-Python-Client>=5.0.0",
