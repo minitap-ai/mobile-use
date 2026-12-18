@@ -154,7 +154,7 @@ class ContextorNode:
             subgoal_plan="\n".join([str(subgoal) for subgoal in subgoal_plan]),
             locked_app_package=locked_app_package,
             current_app_package=current_app_package,
-            agents_thoughts=agents_thoughts[:MAX_AGENTS_THOUGHTS],
+            agents_thoughts=agents_thoughts[-MAX_AGENTS_THOUGHTS:],
         )
 
         messages = [

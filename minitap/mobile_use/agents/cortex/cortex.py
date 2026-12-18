@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from jinja2 import Template
@@ -27,6 +26,7 @@ from minitap.mobile_use.tools.index import (
 from minitap.mobile_use.utils.conversations import get_screenshot_message_for_llm
 from minitap.mobile_use.utils.decorators import wrap_with_callbacks
 from minitap.mobile_use.utils.logger import get_logger
+from minitap.mobile_use.utils.ui_hierarchy import format_ui_hierarchy
 
 logger = get_logger(__name__)
 
@@ -62,25 +62,27 @@ class CortexNode:
             executor_tools_list=format_tools_list(ctx=self.ctx, wrappers=executor_wrappers),
             locked_app_package=current_locked_app_package,
         )
+        device_info = "Here are my device info:\n" + self.ctx.device.to_str()
+        if state.device_date:
+            device_info += f"Device date: {state.device_date}\n"
+        if state.focused_app_info:
+            device_info += f"Focused app info: {state.focused_app_info}\n"
         messages = [
             SystemMessage(content=system_message),
-            HumanMessage(
-                content="Here are my device info:\n"
-                + self.ctx.device.to_str()
-                + f"Device date: {state.device_date}\n"
-                if state.device_date
-                else "" + f"Focused app info: {state.focused_app_info}\n"
-                if state.focused_app_info
-                else ""
-            ),
+            HumanMessage(content=device_info),
         ]
         for thought in state.agents_thoughts:
             messages.append(AIMessage(content=thought))
 
         if state.latest_ui_hierarchy:
             ui_hierarchy_dict: list[dict] = state.latest_ui_hierarchy
-            ui_hierarchy_str = json.dumps(ui_hierarchy_dict, indent=2, ensure_ascii=False)
-            messages.append(HumanMessage(content="Here is the UI hierarchy:\n" + ui_hierarchy_str))
+            ui_hierarchy_str = format_ui_hierarchy(ui_hierarchy_dict)
+            messages.append(
+                HumanMessage(
+                    content="Here is the UI hierarchy (omitted attributes are false or empty):\n"
+                    + ui_hierarchy_str
+                )
+            )
 
         if state.latest_screenshot:
             controller = create_device_controller(self.ctx)
