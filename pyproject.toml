@@ -122,6 +122,22 @@ unfixable = []
 # Allow unused variables when underscore-prefixed.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
 
+[tool.ruff.lint.per-file-ignores]
+# Rewrapping the prompts in these files would change the benchmarked system.
+"minitap/mobile_use/agents/verifier/verifier.py" = ["E501"]
+"minitap/mobile_use/context.py" = ["E501"]
+"minitap/mobile_use/robustness/capture_gate.py" = ["E501"]
+"minitap/mobile_use/robustness/checklist.py" = ["E501"]
+"minitap/mobile_use/robustness/completion_recheck.py" = ["E501"]
+"minitap/mobile_use/robustness/delete_gate.py" = ["E501"]
+"minitap/mobile_use/robustness/row_inspector.py" = ["E501"]
+"minitap/mobile_use/robustness/text_copy.py" = ["E501"]
+"minitap/mobile_use/tools/p2_tools.py" = ["E501"]
+"scripts/test_ablation_configs.py" = ["E501"]
+"tests/mobile_use/benchmark/test_config_diffs.py" = ["E501"]
+"tests/mobile_use/p2/test_p2_helpers.py" = ["E501"]
+"tests/mobile_use/p2/test_version_a_equivalence.py" = ["E501"]
+
 [tool.ruff.lint.flake8-tidy-imports]
 # Ban relative imports
 ban-relative-imports = "all"
