@@ -37,6 +37,8 @@ dependencies = [
     "psutil>=5.9.0",
     "langchain-google-vertexai>=3.0.0",
     "httpx>=0.28.1",
+    # Deliberately old: 3.8.0 shipped without its device server and 3.14.x failed to connect to remote devices.
+    # Before upgrading, test a real connection on both a local and a remote device.
     "uiautomator2==3.7.1",
     "fb-idb>=1.1.7",
     "facebook-wda>=1.5.4",
