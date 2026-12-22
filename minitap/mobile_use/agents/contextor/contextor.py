@@ -5,6 +5,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from minitap.mobile_use.agents.contextor.types import AppLockVerificationOutput, ContextorOutput
 from minitap.mobile_use.agents.planner.types import Subgoal
+from minitap.mobile_use.benchmark.step_screenshots import save_step_screenshot
 from minitap.mobile_use.context import MobileUseContext
 from minitap.mobile_use.controllers.controller_factory import create_device_controller
 from minitap.mobile_use.controllers.platform_specific_commands_controller import (
@@ -12,6 +13,10 @@ from minitap.mobile_use.controllers.platform_specific_commands_controller import
     get_device_date,
 )
 from minitap.mobile_use.graph.state import State
+from minitap.mobile_use.robustness.action_log import record_actions
+from minitap.mobile_use.robustness.reobserve import reobserve_if_unchanged
+from minitap.mobile_use.robustness.order import record_sort_fact
+from minitap.mobile_use.robustness.screen_log import record_screen
 from minitap.mobile_use.services.llm import get_llm, invoke_llm_with_timeout_message, with_fallback
 from minitap.mobile_use.utils.app_launch_utils import launch_app_with_retries
 from minitap.mobile_use.utils.decorators import wrap_with_callbacks
@@ -30,9 +35,35 @@ class ContextorNode:
         on_failure=lambda _: logger.error("Contextor Agent"),
     )
     async def __call__(self, state: State):
+        # Get ablation config to check if vision is enabled
+        ablation_config = self.ctx.get_ablation_config()
+        use_vision = ablation_config.use_vision
+
         device_controller = create_device_controller(self.ctx)
         device_data = await device_controller.get_screen_data()
+        if ablation_config.p2_no_redo:  # P2 F6 (version B only)
+            device_data = await reobserve_if_unchanged(
+                self.ctx, state, device_controller, device_data
+            )
+        save_step_screenshot(self.ctx, device_data.base64)  # P2 recordings: no-op unless flagged
+
+        # Conditionally include screenshot based on ablation config
+        if use_vision:
+            screenshot_base64 = device_data.base64
+        else:
+            # Vision disabled - don't pass screenshot to LLM
+            logger.warning("Vision DISABLED (ablation mode) - screenshot will not be sent to LLM")
+            screenshot_base64 = None
+
         current_app_package = await get_current_foreground_package_async(self.ctx)
+        if ablation_config.p2_disambiguation:  # P2 F5 (version B only): sort settings fact
+            record_sort_fact(self.ctx, device_data.elements)
+        if ablation_config.p2_checklist:  # P2 F3 (version B only): screen log for the verifier
+            self.ctx.p2_screen_count += 1
+            record_screen(
+                self.ctx, self.ctx.p2_screen_count, current_app_package, device_data.elements
+            )
+            record_actions(self.ctx, state)
         device_date = get_device_date(self.ctx)
         agent_outcome: str | None = None
 
@@ -69,7 +100,7 @@ class ContextorNode:
             ctx=self.ctx,
             update={
                 "latest_ui_hierarchy": device_data.elements,
-                "latest_screenshot": device_data.base64,
+                "latest_screenshot": screenshot_base64,
                 "focused_app_info": current_app_package,
                 "screen_size": (device_data.width, device_data.height),
                 "device_date": device_date,
