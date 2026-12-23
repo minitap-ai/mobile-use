@@ -290,6 +290,22 @@ def _signature(rows: list[Row]) -> tuple:
     return tuple((r.text, r.top) for r in rows)
 
 
+def _same_page(a: list[Row], b: list[Row]) -> bool:
+    """Whether the list did not move between two dumps, ignoring a live clock or counter.
+
+    Most rows must be identical: numbered rows ("Item 1", "Item 2") also differ only by digits after
+    a real scroll.
+    """
+    if _signature(a) == _signature(b):
+        return True
+    if [r.top for r in a] != [r.top for r in b]:
+        return False
+    changed = [(x.text, y.text) for x, y in zip(a, b) if x.text != y.text]
+    return len(changed) * 2 < len(a) and all(
+        re.sub(r"\d+", "0", x) == re.sub(r"\d+", "0", y) for x, y in changed
+    )
+
+
 def merge_page(collected: list[Row], prev: list[Row], new: list[Row]) -> list[Row]:
     """Rows of `new` not already on `prev`, by position alignment (kept for callers/tests)."""
     if not prev:
@@ -559,12 +575,12 @@ def _drag_page(dev: Device, rect: Rect, lane: tuple[int, int, int] | None = None
 
 
 def scroll_to_top(dev: Device, rect: Rect, cid: str | None):
-    sig = None
+    previous = None
     for _ in range(MAX_TOP_SWIPES):
-        s = _signature(page_rows(ET.fromstring(dev.dump_xml()), rect, cid))
-        if s == sig:
+        page = page_rows(ET.fromstring(dev.dump_xml()), rect, cid)
+        if previous is not None and _same_page(page, previous):
             break
-        sig = s
+        previous = page
         _swipe_in(dev, rect, "up_content")
 
 
@@ -608,14 +624,14 @@ def iter_list(dev: Device, rect: Rect, cid: str | None, state: dict, text_max: i
             rect = new_rect
         cur = page_rows(root, rect, cid, text_max)
         state["pages"] += 1
-        if _signature(cur) == _signature(page):
+        if _same_page(cur, page):
             # Unchanged: the end, or a drag that did not move the list. Confirm with a second drag
             # from another free point before calling it the end.
             other = [ln for ln in drag_lanes(root, rect, cid) if ln[0] != lanes[0][0]] or lanes
             nominal = _drag_page(dev, rect, other[0])
             root = ET.fromstring(dev.dump_xml())
             cur = page_rows(root, rect, cid, text_max)
-            if _signature(cur) == _signature(page):
+            if _same_page(cur, page):
                 state["reached_end"] = True
                 return
         cur_vis = full_rows(cur, rect) or cur
