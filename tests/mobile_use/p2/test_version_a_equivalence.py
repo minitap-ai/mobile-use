@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[3]
 FROZEN_AT = "982b10599ab79cf99fe4e5ccf565df8f0bf2a9f1"
 GOLDEN_FULL_RESOLVED_988B436 = "5f3e5a9960590bf3b0dd039f3bbe76352cc514cd966e4d1fe4a500acf5862b24"
 CONFIGS = ROOT / "benchmarks" / "configs"
-VERSION_B = {"p2.jsonc"} | {p.name for p in CONFIGS.glob("p2-*.jsonc")}
+VERSION_B = {"p2.jsonc", "quickstart.jsonc"} | {p.name for p in CONFIGS.glob("p2-*.jsonc")}
 
 PLAN = "[subgoal-1 ✅ Open app, subgoal-2 ❓ Do it]"
 VARIANTS = {

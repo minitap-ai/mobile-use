@@ -83,6 +83,13 @@ Mobile-use runs on your own Android or iOS device with your choice of supported 
     1. Set `OPENAI_BASE_URL` and `OPENAI_API_KEY` in your `.env`
     2. In your `llm-config.override.jsonc`, set `openai` as the provider for the agent nodes you want, and choose a model supported by your provider.
 
+    **Using OpenRouter (recommended):**
+
+    One [OpenRouter](https://openrouter.ai) key covers every model of our recommended config.
+
+    1. Set `OPEN_ROUTER_API_KEY` in your `.env`
+    2. Copy the contents of the `recommended` preset object from `llm-config.defaults.jsonc` into your `llm-config.override.jsonc`
+
     **Using MiniMax:**
 
     [MiniMax](https://www.minimaxi.com/) provides high-performance, OpenAI-compatible LLMs for agentic and coding tasks. To use MiniMax as your provider:

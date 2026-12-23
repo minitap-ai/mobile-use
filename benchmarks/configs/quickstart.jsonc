@@ -1,0 +1,20 @@
+// The config to try the benchmark runner with today. Same agent as p2.jsonc, but the
+// hopper and outputter use openai/gpt-6-luna, because OpenAI no longer serves
+// openai/gpt-5-nano through OpenRouter (see "Trying it today" in benchmarks/README.md).
+// The published results were not measured with this file.
+{
+  "extends": "p2.jsonc",
+  "name": "quickstart",
+  "description": "p2 with models that are available today. Not used for published results.",
+  "llm": {
+    "utils": {
+      "hopper": { "model": "openai/gpt-6-luna" },
+      "outputter": { "model": "openai/gpt-6-luna" }
+    }
+  },
+  "llm_policy": {
+    "openrouter_provider_by_model": {
+      "openai/gpt-6-luna": { "order": ["openai"], "allow_fallbacks": false }
+    }
+  }
+}

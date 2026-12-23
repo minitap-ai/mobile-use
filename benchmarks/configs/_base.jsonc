@@ -103,6 +103,9 @@
       // Only bf16 endpoint, and the only one with json_schema support, 100 % 1d.
       "meta-llama/llama-3.1-8b-instruct": { "order": ["coreweave/bf16"], "allow_fallbacks": false },
       // First-party OpenAI (billed through the account's BYOK OpenAI key).
+      // OpenAI served gpt-5-nano on OpenRouter when the benchmarks ran (November 2026). Checked on
+      // 2026-12-23, this pin returns 404. It stays as the record of what was measured: to run the
+      // agent today, use quickstart.jsonc.
       "openai/gpt-5-nano": { "order": ["openai"], "allow_fallbacks": false },
       "openai/gpt-4o": { "order": ["openai"], "allow_fallbacks": false },
       // Single endpoint on OpenRouter (bf16).
