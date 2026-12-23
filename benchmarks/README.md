@@ -70,11 +70,26 @@ Unchanged on purpose (kept identical to January for comparability, documented):
 | `use_text_match_check` | (new) no MATCH/MISMATCH verdict after text input |
 | `legacy_v1_android_bugs` | (new, opt-in, default **false**) when **true**, restores the v1 Android bugs A10 (resource-id lookup and bounds parsing that never match UIAutomator2 elements, never-awaited focus tap) and A11 (swipe fails when `duration` is omitted). The tool schemas the LLM sees are identical either way. |
 
+## Trying it today
+
+Use `benchmarks/configs/quickstart.jsonc`. It is the improved agent (`p2.jsonc`) with models that
+are available now.
+
+The other configs are the record of what was measured, so their models do not change. They use
+`openai/gpt-5-nano` for the hopper and the outputter, pinned to OpenAI on OpenRouter. That endpoint
+was available when the benchmarks ran in November 2026, so **the results stand and do not need to be
+rerun**. OpenAI has since stopped serving the model there (checked on 2026-12-23): with those configs,
+hopper and outputter calls now fail with a 404. `quickstart.jsonc` replaces it with
+`openai/gpt-6-luna` for these two roles and changes no other model.
+
+Scores obtained with `quickstart.jsonc` are not directly comparable with the published ones.
+
 ## Conditions (`benchmarks/configs/`)
 
 | File | Plan item | Flags off | Routing |
 |---|---|---|---|
 | `full.jsonc` | P2 headline, P3 #2 | none | Platform Default |
+| `quickstart.jsonc` | none, for trying the agent today | none | Platform Default, except hopper and outputter on `openai/gpt-6-luna` |
 | `full-jan2026.jsonc` | reference row: January features + A10/A11 fixes | loop_detector, text_match_check | Platform Default |
 | `v1-as-shipped.jsonc` | extra row: what v1 actually did | as full-jan2026, plus `legacy_v1_android_bugs: true` | Platform Default (January models unavailable) |
 | `full-all-frontier.jsonc` | P3 #3 | none | frontier model on all 7 agents |
