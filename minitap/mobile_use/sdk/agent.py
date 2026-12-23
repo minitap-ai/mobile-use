@@ -34,6 +34,7 @@ from minitap.mobile_use.config import (
     initialize_ablation_config,
     record_events,
     settings,
+    without_adb_features,
 )
 from minitap.mobile_use.context import (
     DeviceContext,
@@ -662,6 +663,8 @@ class Agent:
 
         # Initialize ablation config: explicit config first, else files (override if present)
         ablation_config = self._ablation_config_override or initialize_ablation_config()
+        if self._adb_client is None or self._ui_adb_client is None:
+            ablation_config = without_adb_features(ablation_config)
         loop_detector: LoopDetector | None = None
         if ablation_config.use_loop_detector:
             if ablation_config.use_multi_agent:

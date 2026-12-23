@@ -106,7 +106,7 @@ python scripts/run_ablation.py a1
 ```
 mobile-use/
 ├── ablation-config.defaults.jsonc          # Default config (all enabled)
-├── ablation-config.override.jsonc          # Active override (gitignored)
+├── ablation-config.override.jsonc          # Active override
 ├── ablation-configs/                       # Experiment configurations
 │   ├── a0-baseline.jsonc
 │   ├── a1-multi-agent.jsonc

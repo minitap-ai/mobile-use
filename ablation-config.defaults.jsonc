@@ -60,5 +60,19 @@
 
   // Include data fidelity instructions in Cortex prompts (section 5 of cortex.md)
   // When false: Simpler prompts without data fidelity guardrails
-  "use_data_fidelity_prompts": true
+  "use_data_fidelity_prompts": true,
+
+  // === AndroidWorld improvements (see AblationConfig in minitap/mobile_use/config.py) ===
+  // p2_coverage and p2_disambiguation need adb: they are turned off on devices without it.
+  "use_loop_detector": true,
+  "use_text_match_check": true,
+  "use_goal_verification": true,
+  "p2_coverage": true,
+  "p2_tally": true,
+  "p2_checklist": true,
+  "p2_final_state": true,
+  "p2_disambiguation": true,
+  "p2_no_redo": true,
+  "p2_tool_fixes": true,
+  "p2_executor_completion": true
 }

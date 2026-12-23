@@ -61,9 +61,9 @@ def get_tap_tool(ctx: MobileUseContext) -> BaseTool:
                 )
             except Exception:
                 refusal, cover_warning = None, None
-            if (
-                not refusal
-            ):  # D6: no delete-control tap in a duplicate-delete goal before inspect_rows
+            # D6: no delete-control tap in a duplicate-delete goal before inspect_rows.
+            # Without p2_coverage the agent has no inspect_rows, so the refusal could never lift.
+            if not refusal and ctx.get_ablation_config().p2_coverage:
                 from minitap.mobile_use.robustness.action_log import describe
                 from minitap.mobile_use.robustness.delete_gate import duplicate_delete_refusal
 

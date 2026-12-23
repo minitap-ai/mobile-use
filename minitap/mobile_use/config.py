@@ -508,8 +508,8 @@ class AblationConfig(BaseModel):
     )
 
     # Features added on paper/androidworld-rework (not part of the January 2026 system).
-    # Both default to False so that the paper-era behaviour is unchanged unless a config
-    # explicitly enables them.
+    # Off in this class so a partial config file keeps the paper-era behaviour;
+    # get_default_ablation_config() turns them on for normal use.
     use_loop_detector: bool = Field(
         default=False,
         description=(
@@ -538,8 +538,8 @@ class AblationConfig(BaseModel):
         ),
     )
 
-    # P2 robustness fixes (version B, local/p2/FIX_PLAN.md). All default to False: every
-    # version-A config (full.jsonc ...) keeps byte-identical prompts, tools and graph behaviour.
+    # P2 robustness fixes (version B). Off in this class so every version-A config
+    # (full.jsonc ...) stays unchanged; get_default_ablation_config() turns them on for normal use.
     p2_coverage: bool = Field(
         default=False,
         description=(
@@ -694,11 +694,13 @@ Ablation Configuration:
         return features
 
 
+def without_adb_features(config: AblationConfig) -> AblationConfig:
+    """Turn off the features whose tools read the device through adb (iOS, cloud without adb)."""
+    return config.model_copy(update={"p2_coverage": False, "p2_disambiguation": False})
+
+
 def get_default_ablation_config() -> AblationConfig:
-    """
-    Returns the default ablation config with all features enabled.
-    This represents the full mobile-use system.
-    """
+    """The full mobile-use system: every feature that improves task success is on."""
     return AblationConfig(
         use_multi_agent=True,
         use_sequential_execution=True,
@@ -709,6 +711,17 @@ def get_default_ablation_config() -> AblationConfig:
         use_scratchpad=True,
         use_video_recording=True,
         use_data_fidelity_prompts=True,
+        use_loop_detector=True,
+        use_text_match_check=True,
+        use_goal_verification=True,
+        p2_coverage=True,
+        p2_tally=True,
+        p2_checklist=True,
+        p2_final_state=True,
+        p2_disambiguation=True,
+        p2_no_redo=True,
+        p2_tool_fixes=True,
+        p2_executor_completion=True,
     )
 
 
