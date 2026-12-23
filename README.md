@@ -9,10 +9,10 @@
 <div align="center">
 
 [![Discord](https://img.shields.io/discord/1403058278342201394?color=7289DA&label=Discord&logo=discord&logoColor=white&style=for-the-badge)](https://discord.gg/6nSqmQ9pQs)
-[![GitHub stars](https://img.shields.io/github/stars/minitap-ai/mobile-use?style=for-the-badge&color=e0a8dd)](https://github.com/minitap-ai/mobile-use/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/minitap-ai/mobile-use?style=for-the-badge&color=e0a8dd)](https://github.com/minitap-ai/mobile-use)
 
 <h3>
-    <a href="https://docs.minitap.ai/v2/mcp-server/introduction"><b>📚 Documentation</b></a> •
+    <a href="https://www.minitap.ai/docs/mobile-use-sdk/introduction"><b>📚 Documentation</b></a> •
     <a href="https://arxiv.org/abs/2602.07787"><b>📃 Paper</b></a>
 
 </h3>
@@ -27,9 +27,20 @@
 
 </div>
 
-Mobile-use is a powerful, open-source AI agent that controls your Android or IOS device using natural language. It understands your commands and interacts with the UI to perform tasks, from sending messages to navigating complex apps.
+> **`mobile-use` is frozen**
+>
+> We're no longer actively maintaining `mobile-use`. We won't be triaging issues, reviewing PRs, or providing support on Discord.
+>
+> Thanks to everyone who contributed code, reported bugs, shared experiments, or helped others get `mobile-use` running. We learned a lot from you.
+>
+> We're keeping the code behind our [100% AndroidWorld paper](https://arxiv.org/abs/2602.07787) here so anyone can reproduce the results or use it as a reference. `mobile-use` remains the Apache-2.0 upstream for Google Artemis.
+>
+> **What we're building now**
+>
+> - [Minitap QA](https://www.minitap.ai/?utm_source=github&utm_medium=readme&utm_campaign=mobile-use-freeze) is the production successor to `mobile-use` for testing mobile, TV, and web apps on real devices.
+> - [Minitap Machines](https://machines.minitap.ai/?utm_source=github&utm_medium=readme&utm_campaign=mobile-use-freeze) provides self-serve, EU-hosted Firecracker sandboxes for AI agents, with drop-in E2B SDK compatibility and outbound traffic blocked by default.
 
-> Mobile-use is quickly evolving. Your suggestions, ideas, and reported bugs will shape this project. Do not hesitate to join in the conversation on [Discord](https://discord.gg/6nSqmQ9pQs) or contribute directly, we will reply to everyone! ❤️
+Mobile-use is a powerful, open-source AI agent that controls your Android or IOS device using natural language. It understands your commands and interacts with the UI to perform tasks, from sending messages to navigating complex apps.
 
 ## ✨ Features
 
@@ -39,12 +50,6 @@ Mobile-use is a powerful, open-source AI agent that controls your Android or IOS
 - 🔧 **Extensible & Customizable**: Easily configure different LLMs to power the agents that power mobile-use. Supports OpenAI, Google, xAI, OpenRouter, MiniMax, and more.
 
 ## Benchmarks
-
-<p align="center">
-  <a href="https://minitap.ai/benchmark">
-    <img src="https://files.peachworlds.com/website/2b590171-669d-42ce-b4b5-ce6eae83a9d8/scorerank-140126.webp" alt="Project banner" />
-  </a>
-</p>
 
 We stand as the top performers and the first to have completed 100% of the AndroidWorld benchmark.
 
@@ -276,10 +281,6 @@ python ./minitap/mobile_use/main.py \
 _This diagram is automatically updated from the codebase. This is our current agentic system architecture._
 
 </div>
-
-## ❤️ Contributing
-
-We love contributions! Whether you're fixing a bug, adding a feature, or improving documentation, your help is welcome. Please read our **[Contributing Guidelines](CONTRIBUTING.md)** to get started.
 
 ## ⭐ Star History
 
