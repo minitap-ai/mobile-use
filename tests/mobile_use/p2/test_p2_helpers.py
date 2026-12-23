@@ -73,6 +73,22 @@ def test_reads_every_row_once_in_order(n):
     assert fake.offset == 0  # back to the top
 
 
+def test_a_live_clock_does_not_hide_the_end_of_the_list():
+    class TickingList(FakeList):
+        dumps = 0
+
+        def dump_xml(self):
+            self.dumps += 1
+            self.items[-1] = f"Uptime 10:{self.dumps:04d}"
+            return super().dump_xml()
+
+    fake = TickingList([f"Row {chr(65 + i)}" for i in range(12)] + ["Uptime"])
+    res = read_full_list(fake.device())
+    assert res.reached_end
+    assert res.rows[:12] == [f"Row {chr(65 + i)}" for i in range(12)]
+    assert fake.dumps < 30
+
+
 def test_true_duplicates_are_kept():
     items = [
         "A",
