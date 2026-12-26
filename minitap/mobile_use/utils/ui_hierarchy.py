@@ -1,4 +1,6 @@
+import json
 import re
+
 from pydantic import BaseModel, Field, model_validator
 
 from minitap.mobile_use.utils.logger import get_logger
@@ -211,3 +213,45 @@ def get_bounds_for_element(element: dict, legacy_v1: bool = False) -> ElementBou
             logger.error(f"Failed to validate bounds: {e}")
             return None
     return None
+
+
+_BOOLEAN_ATTRIBUTES = frozenset(
+    {
+        "checkable",
+        "checked",
+        "clickable",
+        "enabled",
+        "focusable",
+        "focused",
+        "long-clickable",
+        "longClickable",
+        "password",
+        "scrollable",
+        "selected",
+    }
+)
+
+
+def _without_defaults(element: dict) -> dict:
+    """Drop empty attributes and false boolean defaults, preserving text content.
+    Nested children are kept; duplicate accessibilityText is omitted."""
+    out = {}
+    for key, value in element.items():
+        if key == "accessibilityText" and value == element.get("content-desc"):
+            continue
+        if value == "" or (key in _BOOLEAN_ATTRIBUTES and value == "false"):
+            continue
+        if key == "children" and isinstance(value, list):
+            value = [_without_defaults(c) if isinstance(c, dict) else c for c in value]
+        out[key] = value
+    return out
+
+
+def format_ui_hierarchy(elements: list[dict]) -> str:
+    """Compact JSON for the LLM. Boolean attributes that are absent are false and
+    text attributes that are absent are empty."""
+    return json.dumps(
+        [_without_defaults(e) if isinstance(e, dict) else e for e in elements],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )

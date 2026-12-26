@@ -49,7 +49,9 @@ opt-in flag `legacy_v1_android_bugs` restores them, used only by `v1-as-shipped.
 
 Unchanged on purpose (kept identical to January for comparability, documented):
 - **A9**: operator-precedence bug in the Cortex device/focused-app message (`cortex.py`, comment
-  at the message construction). The Cortex receives device info + date, never the focused app.
+  at the message construction). In a benchmark run the Cortex receives device info + date, never
+  the focused app, and the UI hierarchy as indented JSON. Outside benchmark runs it gets all three
+  and a compact hierarchy.
 - Temperatures as in code: Cortex/Orchestrator/Outputter/Planner/Executor/Contextor 1,
   Hopper 0, Video analyzer 0.2 (`get_llm` default is 1).
 

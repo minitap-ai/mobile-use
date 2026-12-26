@@ -36,8 +36,20 @@ from minitap.mobile_use.tools.p2_tools import p2_tool_wrappers
 from minitap.mobile_use.utils.conversations import get_screenshot_message_for_llm
 from minitap.mobile_use.utils.decorators import wrap_with_callbacks
 from minitap.mobile_use.utils.logger import get_logger
+from minitap.mobile_use.utils.ui_hierarchy import format_ui_hierarchy
 
 logger = get_logger(__name__)
+
+
+def _device_info(ctx: MobileUseContext, state: State, january_input: bool) -> str:
+    """Device details for the Cortex. `january_input` reproduces audit A9: the device info only
+    comes with a date, and the focused app only without one."""
+    device = "Here are my device info:\n" + ctx.device.to_str()
+    date = f"Device date: {state.device_date}\n" if state.device_date else ""
+    focused_app = f"Focused app info: {state.focused_app_info}\n" if state.focused_app_info else ""
+    if january_input:
+        return device + date if date else focused_app
+    return device + date + focused_app
 
 
 class CortexNode:
@@ -107,25 +119,12 @@ class CortexNode:
             p2_checklist_text=render_checklist(self.ctx.p2_goal_checklist),
             p2_map_route=map_route_flag(ablation_config, state.initial_goal),
         )
-        # KNOWN ISSUE (04 - Audit A9), deliberately NOT fixed on paper/androidworld-rework so
-        # that every run of the study sees the same Cortex input as the January 2026 system:
-        # because of operator precedence the expression below parses as
-        #   ("device info" + device_date) if state.device_date
-        #   else ("focused app info" if state.focused_app_info else "")
-        # i.e. device info is sent only when device_date is set, and the focused-app line only
-        # when it is not. The Contextor sets device_date on every turn (output of adb `date`),
-        # so in practice the Cortex gets device info + date but never the focused-app line.
+        # Benchmark runs keep the January 2026 Cortex input on purpose, so that the runs of the
+        # study stay comparable (audit A9, benchmarks/README.md).
+        january_input = get_runtime() is not None
         messages = [
             SystemMessage(content=system_message),
-            HumanMessage(
-                content="Here are my device info:\n"
-                + self.ctx.device.to_str()
-                + f"Device date: {state.device_date}\n"
-                if state.device_date
-                else "" + f"Focused app info: {state.focused_app_info}\n"
-                if state.focused_app_info
-                else ""
-            ),
+            HumanMessage(content=_device_info(self.ctx, state, january_input)),
         ]
 
         # P2 F7 (version B only): strategy switch after repeated identical tool failures
@@ -156,8 +155,16 @@ class CortexNode:
 
         if state.latest_ui_hierarchy:
             ui_hierarchy_dict: list[dict] = state.latest_ui_hierarchy
-            ui_hierarchy_str = json.dumps(ui_hierarchy_dict, indent=2, ensure_ascii=False)
-            messages.append(HumanMessage(content="Here is the UI hierarchy:\n" + ui_hierarchy_str))
+            if january_input:
+                hierarchy_message = "Here is the UI hierarchy:\n" + json.dumps(
+                    ui_hierarchy_dict, indent=2, ensure_ascii=False
+                )
+            else:
+                hierarchy_message = (
+                    "Here is the UI hierarchy (omitted attributes are false or empty):\n"
+                    + format_ui_hierarchy(ui_hierarchy_dict)
+                )
+            messages.append(HumanMessage(content=hierarchy_message))
 
         # Only include screenshots if vision is enabled
         if use_vision and state.latest_screenshot:
