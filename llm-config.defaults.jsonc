@@ -196,77 +196,74 @@
       }
     }
   },
-  // This is the config we recommend.
-  // To use it, copy it to llm-config.override.jsonc, following llm-config.override.template.jsonc.
+  // This is the config we recommend. It only needs an OpenRouter key (OPEN_ROUTER_API_KEY).
+  // To use it, copy the contents of this object into llm-config.override.jsonc.
   "recommended": {
     "planner": {
-      "provider": "minitap",
+      "provider": "openrouter",
       "model": "meta-llama/llama-4-scout",
       "fallback": {
-        "provider": "minitap",
+        "provider": "openrouter",
         "model": "meta-llama/llama-4-maverick"
       }
     },
     "orchestrator": {
-      "provider": "minitap",
+      "provider": "openrouter",
       "model": "openai/gpt-oss-120b",
       "fallback": {
-        "provider": "minitap",
+        "provider": "openrouter",
         "model": "meta-llama/llama-4-maverick"
       }
     },
     "cortex": {
-      "provider": "minitap",
-      "model": "google/gemini-3-pro-preview",
+      "provider": "openrouter",
+      "model": "google/gemini-3.1-pro-preview",
       "fallback": {
-        "provider": "minitap",
-        "model": "google/gemini-2.5-pro"
+        "provider": "openrouter",
+        "model": "google/gemini-3-flash-preview"
       }
     },
     "executor": {
-      "provider": "minitap",
-      "model": "meta-llama/llama-3.1-70b-instruct",
+      "provider": "openrouter",
+      "model": "meta-llama/llama-3.3-70b-instruct",
       "fallback": {
-        "provider": "minitap",
-        "model": "openai/gpt-5-mini"
+        "provider": "openrouter",
+        "model": "google/gemini-3-flash-preview"
       }
     },
     "contextor": {
-      "provider": "minitap",
+      "provider": "openrouter",
       "model": "meta-llama/llama-3.1-8b-instruct",
       "fallback": {
-        "provider": "minitap",
+        "provider": "openrouter",
         "model": "meta-llama/llama-3.3-70b-instruct"
       }
     },
     "utils": {
+      // Needs at least a 256k context window.
       "hopper": {
-        // Needs at least a 256k context window.
-        "provider": "minitap",
-        "model": "openai/gpt-5-nano",
+        "provider": "openrouter",
+        "model": "openai/gpt-6-luna",
         "fallback": {
-          "provider": "minitap",
-          "model": "openai/gpt-5-mini"
+          "provider": "openrouter",
+          "model": "google/gemini-3-flash-preview"
         }
       },
       "outputter": {
-        "provider": "minitap",
-        "model": "openai/gpt-5-nano",
+        "provider": "openrouter",
+        "model": "openai/gpt-6-luna",
         "fallback": {
-          "provider": "minitap",
-          "model": "openai/gpt-5-mini"
+          "provider": "openrouter",
+          "model": "google/gemini-3-flash-preview"
         }
       },
-      // video_analyzer is optional - only needed when using video recording tools
-      // Requires a video-capable model. Ex of supported models:
-      // gemini-3-pro-preview, gemini-3-flash-preview, gemini-2.5-flash,
-      // gemini-2.5-flash-lite, gemini-2.5-pro, gemini-2.0-flash, gemini-2.0-flash-lite
+      // Optional, only needed when using video recording tools. Needs a model that accepts video.
       "video_analyzer": {
-        "provider": "minitap",
+        "provider": "openrouter",
         "model": "google/gemini-3-flash-preview",
         "fallback": {
-          "provider": "minitap",
-          "model": "google/gemini-2.5-flash"
+          "provider": "openrouter",
+          "model": "google/gemini-3.1-pro-preview"
         }
       }
     }

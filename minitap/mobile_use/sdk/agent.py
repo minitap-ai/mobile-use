@@ -25,7 +25,17 @@ from minitap.mobile_use.clients.idb_client import IdbClientWrapper
 from minitap.mobile_use.clients.ios_client import DeviceType, IosClientWrapper, get_ios_client
 from minitap.mobile_use.clients.ui_automator_client import UIAutomatorClient
 from minitap.mobile_use.clients.wda_client import WdaClientWrapper
-from minitap.mobile_use.config import OutputConfig, record_events, settings
+from minitap.mobile_use.benchmark.loop_detector import LoopDetector, LoopDetectorConfig
+from minitap.mobile_use.benchmark.runtime import get_runtime
+from minitap.mobile_use.benchmark.text_check import TextCheckConfig
+from minitap.mobile_use.config import (
+    AblationConfig,
+    OutputConfig,
+    initialize_ablation_config,
+    record_events,
+    settings,
+    without_adb_features,
+)
 from minitap.mobile_use.context import (
     DeviceContext,
     DevicePlatform,
@@ -56,6 +66,7 @@ from minitap.mobile_use.sdk.types.task import (
     Task,
     TaskRequest,
 )
+from minitap.mobile_use.observability import WandbResumeProvider, parse_task_name_for_wandb
 from minitap.mobile_use.services.telemetry import telemetry
 from minitap.mobile_use.utils.app_launch_utils import _handle_initial_app_launch
 from minitap.mobile_use.utils.logger import get_logger
@@ -89,8 +100,28 @@ class Agent:
     _cloud_instance_id: str | None = None
     _cloud_controller: CloudAndroidController | CloudIosController | None = None
 
-    def __init__(self, *, config: AgentConfig | None = None):
+    def __init__(
+        self,
+        *,
+        config: AgentConfig | None = None,
+        ablation_config: AblationConfig | None = None,
+        loop_detector_config: LoopDetectorConfig | None = None,
+        text_check_config: TextCheckConfig | None = None,
+    ):
+        """
+        Args:
+            config: Agent configuration.
+            ablation_config: Explicit ablation flags. When None (default), flags are read from
+                MOBILE_USE_ABLATION_CONFIG / ablation-config.*.jsonc as before.
+            loop_detector_config: Thresholds for the loop detector (use_loop_detector).
+            text_check_config: Options of the deterministic text check (use_text_match_check).
+        """
         self._config = config or get_default_agent_config()
+        self._ablation_config_override = ablation_config
+        self._loop_detector_config = loop_detector_config
+        self._text_check_config = text_check_config
+        # State snapshot of the last task, read by the benchmark runner.
+        self.last_task_state: State | None = None
         self._tasks = []
         self._tmp_traces_dir = Path(tempfile.gettempdir()) / "mobile-use-traces"
         self._initialized = False
@@ -609,13 +640,37 @@ class Agent:
             created_at=datetime.now(),
         )
         self._tasks.append(task)
-        task_name = task.get_name()
+        raw_task_name = task.get_name()
+
+        # Parse task name to extract W&B run ID if encoded
+        # Format: "{task_name}__wandb_{run_id}"
+        task_name, wandb_run_id = parse_task_name_for_wandb(raw_task_name)
+
+        # Create W&B provider if run ID was found in task name
+        wandb_provider: WandbResumeProvider | None = None
+        if wandb_run_id:
+            wandb_provider = WandbResumeProvider(
+                run_id=wandb_run_id,
+                task_name=task_name,
+            )
+            wandb_provider.__enter__()
 
         cloud_android_controller = (
             self._cloud_controller
             if isinstance(self._cloud_controller, CloudAndroidController)
             else None
         )
+
+        # Initialize ablation config: explicit config first, else files (override if present)
+        ablation_config = self._ablation_config_override or initialize_ablation_config()
+        if self._adb_client is None or self._ui_adb_client is None:
+            ablation_config = without_adb_features(ablation_config)
+        loop_detector: LoopDetector | None = None
+        if ablation_config.use_loop_detector:
+            if ablation_config.use_multi_agent:
+                loop_detector = LoopDetector(self._loop_detector_config)
+            else:
+                logger.warning("use_loop_detector is ignored by the monolithic (a0) graph")
 
         context = MobileUseContext(
             trace_id=task.id,
@@ -629,6 +684,9 @@ class Agent:
                 self._config.video_recording_enabled
                 and agent_profile.llm_config.utils.video_analyzer is not None
             ),
+            ablation_config=ablation_config,
+            loop_detector=loop_detector,
+            text_check_config=self._text_check_config,
         )
 
         self._prepare_tracing(task=task, context=context)
@@ -655,6 +713,9 @@ class Agent:
             has_locked_app=request.locked_app_package is not None,
         )
 
+        self.last_task_state = None
+        benchmark_runtime = get_runtime()
+
         async def _execute_task_logic():
             last_state: State | None = None
             last_state_snapshot: dict | None = None
@@ -674,6 +735,7 @@ class Agent:
                     if stream_mode == "values":
                         last_state_snapshot = payload  # type: ignore
                         last_state = State(**last_state_snapshot)  # type: ignore
+                        self.last_task_state = last_state
                         if task.request.thoughts_output_path:
                             record_events(
                                 output_path=task.request.thoughts_output_path,
@@ -681,6 +743,9 @@ class Agent:
                             )
 
                     if stream_mode == "updates":
+                        if benchmark_runtime is not None:
+                            for node_name in payload:  # type: ignore
+                                benchmark_runtime.record_node(str(node_name))
                         for _, value in payload.items():  # type: ignore node name, node output
                             if value and "agents_thoughts" in value:
                                 new_thoughts = value["agents_thoughts"]
@@ -759,6 +824,9 @@ class Agent:
                 raise
             finally:
                 await self._finalize_tracing(task=task, context=context)
+                # Close W&B provider if it was created
+                if wandb_provider:
+                    wandb_provider.__exit__(None, None, None)
 
         async with self._task_lock:
             if self._current_task and not self._current_task.done():
@@ -1142,7 +1210,10 @@ class Agent:
             return
 
         task_name = task.get_name()
-        status = "_PASS" if task.status == "completed" else "_FAIL"
+        # NOTE (04 - Audit A7): this suffix only says whether the graph raised. It is NOT a task
+        # success signal; success is decided by the benchmark's own evaluator. It used to be
+        # "_PASS"/"_FAIL", which was easy to misread as a score.
+        status = "_NO_ERROR" if task.status == "completed" else "_ERROR"
         ts = task.created_at.strftime("%Y-%m-%dT%H-%M-%S")
         new_name = f"{exec_setup_ctx.trace_name}{status}_{ts}"
 

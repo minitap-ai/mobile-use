@@ -33,6 +33,41 @@ from minitap.mobile_use.utils.video import (
 logger = get_logger(__name__)
 
 
+def resolve_launcher_component(device, package: str) -> str | None:
+    """'pkg/.Activity' of the package's launcher activity, or None."""
+    out = str(
+        device.shell(
+            "cmd package resolve-activity --brief -a android.intent.action.MAIN "
+            f"-c android.intent.category.LAUNCHER {package}"
+        )
+    )
+    for line in reversed(out.strip().splitlines()):
+        line = line.strip()
+        if "/" in line and line.split("/")[0] == package:
+            return line
+    return None
+
+
+async def p2_stop_screenrecord(
+    device, process, timeout_s: float = 15.0, path: str | None = None
+) -> None:
+    """P2 F7: SIGINT OUR remote screenrecord (the one writing `path`; never other recorders on
+    the device), wait for it to finish its file, then reap the local adb client."""
+    sel = f"pgrep -f {path}" if path else "pidof screenrecord"
+    device.shell(f"for p in $({sel}); do kill -2 $p; done; true")
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        if not str(device.shell(f"{sel} || true")).strip():
+            break
+        await asyncio.sleep(0.5)
+    if process is not None:
+        try:
+            await asyncio.wait_for(process.wait(), timeout=5.0)
+        except TimeoutError:
+            process.kill()
+            await process.wait()
+
+
 class AndroidDeviceController(MobileDeviceController):
     def __init__(
         self,
@@ -48,6 +83,7 @@ class AndroidDeviceController(MobileDeviceController):
         self.device_width = device_width
         self.device_height = device_height
         self._device: AdbDevice | None = None
+        self.p2_tool_fixes = False
 
     @property
     def device(self) -> AdbDevice:
@@ -144,11 +180,33 @@ class AndroidDeviceController(MobileDeviceController):
             return False
 
     async def launch_app(self, package_or_bundle_id: str) -> bool:
+        """Start the package's launcher activity.
+
+        paper/androidworld-rework fix: adbutils' app_start() runs a bare `monkey`, which exits 251
+        ("SYS_KEYS has no physical keys") on devices without hardware keys, and its exit code was
+        ignored, so the launch silently did nothing (80 % of pilot runs). Resolve the launcher
+        activity and start it explicitly; fall back to monkey with system keys disabled.
+        """
+        pkg = package_or_bundle_id
         try:
-            self.device.app_start(package_or_bundle_id)
-            return True
+            component = resolve_launcher_component(self.device, pkg)
+            if component:
+                out = str(self.device.shell(["am", "start", "-n", component]))
+                if "Error" not in out and "Exception" not in out:
+                    return True
+                logger.warning(f"am start {component} failed: {out.strip()[:200]}")
+            out = str(
+                self.device.shell(
+                    "monkey --pct-syskeys 0 -p "
+                    f"{pkg} -c android.intent.category.LAUNCHER 1; echo __exit=$?"
+                )
+            )
+            if "__exit=0" in out:
+                return True
+            logger.error(f"Failed to launch app {pkg}: {out.strip()[-300:]}")
+            return False
         except Exception as e:
-            logger.error(f"Failed to launch app {package_or_bundle_id}: {e}")
+            logger.error(f"Failed to launch app {pkg}: {e}")
             return False
 
     async def terminate_app(self, package_or_bundle_id: str | None) -> bool:
@@ -449,7 +507,12 @@ class AndroidDeviceController(MobileDeviceController):
                     pass
 
             process = session.process
-            if process is not None:
+            if self.p2_tool_fixes:
+                # P2 F7: stop screenrecord with SIGINT FIRST and wait until it has exited, so it
+                # writes the MP4 index (moov atom). Killing the local adb client first killed the
+                # remote screenrecord mid-file: "moov atom not found", then provider 400s.
+                await p2_stop_screenrecord(self.device, process, path=session.android_device_path)
+            elif process is not None:
                 try:
                     process.terminate()
                     await asyncio.wait_for(process.wait(), timeout=5.0)
@@ -457,7 +520,8 @@ class AndroidDeviceController(MobileDeviceController):
                     process.kill()
                     await process.wait()
 
-            self.device.shell("pkill -2 screenrecord || true")
+            if not self.p2_tool_fixes:
+                self.device.shell("pkill -2 screenrecord || true")
             await asyncio.sleep(VIDEO_READY_DELAY_SECONDS)
 
             temp_dir = tempfile.mkdtemp(prefix="mobile_use_video_")
@@ -517,6 +581,13 @@ class AndroidDeviceController(MobileDeviceController):
 
         except Exception as e:
             logger.error(f"Failed to stop Android recording: {e}")
+            if self.p2_tool_fixes:
+                # P2 F7: never leave our recordings on the device (they get indexed as user videos)
+                try:
+                    for i in range(session.android_segment_index + 1):
+                        self.device.shell(f"rm -f /sdcard/screen_recording_{i}.mp4")
+                except Exception:
+                    pass
             remove_active_session(self.device_id)
             return VideoRecordingResult(
                 success=False,

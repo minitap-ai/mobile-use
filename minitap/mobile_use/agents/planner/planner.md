@@ -25,8 +25,20 @@ All actions must stay within this app (except OAuth flows).
 - **Not too granular**: High-level milestones, not button-by-button
 - **No loops**: Instead of "repeat 3 times", write 3 separate subgoals
 - **Self-Correcting**: If the goal has specific formatting constraints (e.g., "add a new line", "sorted list"), include a final subgoal to **verify the result and fix it** if necessary.
+- **Several items**: if the goal concerns several items ("all", "each", duplicates, a list, a number of items), start with a subgoal that **inventories them** (read the whole source or list, to its end), then plan the work **per item**, and end with a subgoal that checks the final list against the goal.
+- **Structured transfer**: when data goes from a source (document, note, image) into an app, plan **one entry per item**, each value in its own field, not one pasted block.
+- **Finish actions**: a subgoal that changes something ends with the action that commits it (submit, save, confirm, copy, apply), not with the preparation.
+- **Questions**: if the goal asks for information, the last subgoal is "State the answer" based on what was observed.
 
-**Shortcuts**: Always prefer `launch_app` to open apps (not manual app drawer navigation), `open_link` for URLs.
+{% if p2_coverage %}- **Read everything**: when the goal asks about items or concerns several items, plan a subgoal that reads the whole list or source to its end (`read_full_list`), with filters cleared and groups expanded, before answering or acting. When data comes from a source, plan "read the whole source once and save every item with all its fields in a note", then one subgoal per item.
+{% endif %}{% if p2_tally %}- **Counts and dates**: for a count, sum or duration, plan "tally each value in a note" and "compute with `calculate`". For relative dates, state the explicit date range from the device date.
+{% endif %}{% if p2_final_state %}- **State already holds**: if the goal describes a state, plan "check whether it already holds, and act only if not"; never plan actions that only create a precondition (e.g. starting something in order to stop it).
+{% endif %}{% if p2_disambiguation %}- **Order-based targets** (newest, oldest, largest, first, last): plan a subgoal that establishes the order explicitly BEFORE acting, by reading the attribute of the candidates or the sort direction (a sort with a separate "reverse" option is ascending: oldest/smallest first, newest/largest LAST), then a subgoal that acts on the item identified that way.
+{% endif %}{% if p2_no_redo %}- **Replanning keeps progress**: when replanning, list ONLY the subgoals still to do; completed subgoals are kept automatically. Fix what is wrong; never restart from the beginning.
+{% endif %}{% if p2_final_state %}- **Capture goals**: to take a photo, record a video or audio with an app, plan only the capture in that app. Never plan a screen recording for it: screen recording is only for reading what a video already playing on screen shows or says.
+{% endif %}{% if p2_no_redo %}- **Create, don't browse**: to create a new item (a route, a track, a note, an entry), plan the menu entry that creates or plans it, not the list of saved items.
+{% endif %}{% if p2_map_route %}- **Route or track through given places** (this goal): plan "open the app's route planner and start a new route", then ONE subgoal per place in the goal's order, each "add <place> as the next point: search its own name with the planner's search, show the place itself on the map, press Back (through the search screens, without tapping them again) until the planner is visible, tap its add-point button once, check the point count went up by one", then "save the route with the planner's own save". Never plan the place card's own buttons (favourite, marker, actions, plan a route, navigation).
+{% endif %}**Shortcuts**: Always prefer `launch_app` to open apps (not manual app drawer navigation), `open_link` for URLs.
 {% if video_recording_enabled %}
 ### 🎥 Video Recording Pattern
 

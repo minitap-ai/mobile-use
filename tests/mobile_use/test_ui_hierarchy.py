@@ -13,7 +13,12 @@ def test_hierarchy_keeps_literal_false_text_but_drops_boolean_defaults():
             "clickable": "false",
             "focused": "false",
             "children": [
-                {"text": "false", "enabled": "false", "accessibilityText": "false", "content-desc": "false"},
+                {
+                    "text": "false",
+                    "enabled": "false",
+                    "accessibilityText": "false",
+                    "content-desc": "false",
+                },
                 {"text": "", "selected": "true"},
             ],
         }

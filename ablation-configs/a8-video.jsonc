@@ -1,0 +1,28 @@
+{
+  // A8 - Video Recording (97% expected)
+  // ENABLED: Multi-agent, Sequential, Validation, Deterministic text, Vision, Meta-reasoning, Scratchpad, Video
+  // DISABLED: Data fidelity prompts
+  
+  "use_multi_agent": true,
+  "use_sequential_execution": true,
+  "use_post_validation": true,
+  "use_deterministic_text": true,
+  "use_vision": true,
+  "use_meta_reasoning": true,
+  "use_scratchpad": true,
+  "use_video_recording": true,
+  "use_data_fidelity_prompts": false,
+
+  // Added after this study: off to keep it reproducible
+  "use_loop_detector": false,
+  "use_text_match_check": false,
+  "use_goal_verification": false,
+  "p2_coverage": false,
+  "p2_tally": false,
+  "p2_checklist": false,
+  "p2_final_state": false,
+  "p2_disambiguation": false,
+  "p2_no_redo": false,
+  "p2_tool_fixes": false,
+  "p2_executor_completion": false
+}

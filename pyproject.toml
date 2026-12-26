@@ -1,6 +1,6 @@
 [project]
 name = "minitap-mobile-use"
-version = "4.0.0"
+version = "4.1.0"
 description = "AI-powered multi-agent system that automates real Android and iOS devices through low-level control using LangGraph."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -17,7 +17,7 @@ dependencies = [
     # Capped to a minor: ExecutorToolNode subclasses langgraph-prebuilt's ToolNode private API,
     # which changes in minor releases (see #213). Bump deliberately; tests/mobile_use/test_executor_tool_node.py guards it.
     "langgraph>=1.2.0,<1.3.0",
-    "adbutils==2.9.3",
+    "adbutils==2.12.0",
     "langchain-google-genai>=4.0.0",
     "langchain>=1.0.0",
     "langchain-core>=1.0.0",
@@ -37,7 +37,9 @@ dependencies = [
     "psutil>=5.9.0",
     "langchain-google-vertexai>=3.0.0",
     "httpx>=0.28.1",
-    "uiautomator2>=3.5.0",
+    # Deliberately old: 3.8.0 shipped without its device server and 3.14.x failed to connect to remote devices.
+    # Before upgrading, test a real connection on both a local and a remote device.
+    "uiautomator2==3.7.1",
     "fb-idb>=1.1.7",
     "facebook-wda>=1.5.4",
     "Appium-Python-Client>=5.0.0",
@@ -119,6 +121,22 @@ unfixable = []
 
 # Allow unused variables when underscore-prefixed.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.lint.per-file-ignores]
+# Rewrapping the prompts in these files would change the benchmarked system.
+"minitap/mobile_use/agents/verifier/verifier.py" = ["E501"]
+"minitap/mobile_use/context.py" = ["E501"]
+"minitap/mobile_use/robustness/capture_gate.py" = ["E501"]
+"minitap/mobile_use/robustness/checklist.py" = ["E501"]
+"minitap/mobile_use/robustness/completion_recheck.py" = ["E501"]
+"minitap/mobile_use/robustness/delete_gate.py" = ["E501"]
+"minitap/mobile_use/robustness/row_inspector.py" = ["E501"]
+"minitap/mobile_use/robustness/text_copy.py" = ["E501"]
+"minitap/mobile_use/tools/p2_tools.py" = ["E501"]
+"scripts/test_ablation_configs.py" = ["E501"]
+"tests/mobile_use/benchmark/test_config_diffs.py" = ["E501"]
+"tests/mobile_use/p2/test_p2_helpers.py" = ["E501"]
+"tests/mobile_use/p2/test_version_a_equivalence.py" = ["E501"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 # Ban relative imports

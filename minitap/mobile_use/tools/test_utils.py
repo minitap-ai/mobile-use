@@ -8,6 +8,7 @@ import pytest
 sys.modules["langgraph.prebuilt.chat_agent_executor"] = Mock()
 sys.modules["minitap.mobile_use.graph.state"] = Mock()
 
+from minitap.mobile_use.config import AblationConfig  # noqa: E402
 from minitap.mobile_use.context import DeviceContext, DevicePlatform, MobileUseContext  # noqa: E402
 from minitap.mobile_use.tools.types import Target  # noqa: E402
 from minitap.mobile_use.tools.utils import (  # noqa: E402
@@ -23,6 +24,7 @@ from minitap.mobile_use.utils.ui_hierarchy import ElementBounds  # noqa: E402
 def mock_context():
     """Create a mock MobileUseContext for testing."""
     ctx = Mock(spec=MobileUseContext)
+    ctx.get_ablation_config = Mock(return_value=AblationConfig())
 
     # Create device context with necessary attributes
     ctx.device = Mock(spec=DeviceContext)
@@ -111,6 +113,7 @@ class TestMoveCursorToEndIfBounds:
             ui_hierarchy=[sample_element],
             resource_id="com.example:id/text_input",
             index=0,
+            legacy_v1=False,
         )
         mock_tap.assert_called_once()
         call_args = mock_tap.call_args[1]
