@@ -196,6 +196,69 @@
       }
     }
   },
+  // TrustedRouter preset – the recommended models on one TrustedRouter key (TRUSTEDROUTER_API_KEY).
+  // To use it, copy the contents of this object into llm-config.override.jsonc.
+  "trustedrouter": {
+    "planner": {
+      "provider": "trustedrouter",
+      "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+      "fallback": {
+        "provider": "trustedrouter",
+        "model": "google/gemini-3-flash-preview"
+      }
+    },
+    "orchestrator": {
+      "provider": "trustedrouter",
+      "model": "openai/gpt-oss-120b",
+      "fallback": {
+        "provider": "trustedrouter",
+        "model": "google/gemini-3-flash-preview"
+      }
+    },
+    "cortex": {
+      "provider": "trustedrouter",
+      "model": "google/gemini-3.1-pro-preview",
+      "fallback": {
+        "provider": "trustedrouter",
+        "model": "google/gemini-3-flash-preview"
+      }
+    },
+    "executor": {
+      "provider": "trustedrouter",
+      "model": "meta-llama/llama-3.3-70b-instruct",
+      "fallback": {
+        "provider": "trustedrouter",
+        "model": "google/gemini-3-flash-preview"
+      }
+    },
+    "contextor": {
+      "provider": "trustedrouter",
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "fallback": {
+        "provider": "trustedrouter",
+        "model": "meta-llama/llama-3.3-70b-instruct"
+      }
+    },
+    "utils": {
+      // Needs at least a 256k context window.
+      "hopper": {
+        "provider": "trustedrouter",
+        "model": "openai/gpt-6-luna",
+        "fallback": {
+          "provider": "trustedrouter",
+          "model": "google/gemini-3-flash-preview"
+        }
+      },
+      "outputter": {
+        "provider": "trustedrouter",
+        "model": "openai/gpt-6-luna",
+        "fallback": {
+          "provider": "trustedrouter",
+          "model": "google/gemini-3-flash-preview"
+        }
+      }
+    }
+  },
   // This is the config we recommend. It only needs an OpenRouter key (OPEN_ROUTER_API_KEY).
   // To use it, copy the contents of this object into llm-config.override.jsonc.
   "recommended": {

@@ -36,7 +36,7 @@ Mobile-use is a powerful, open-source AI agent that controls your Android or IOS
 - 🗣️ **Natural Language Control**: Interact with your phone using your native language.
 - 📱 **UI-Aware Automation**: Intelligently navigates through app interfaces (note: currently has limited effectiveness with games as they don't provide accessibility tree data).
 - 📊 **Data Scraping**: Extract information from any app and structure it into your desired format (e.g., JSON) using a natural language description.
-- 🔧 **Extensible & Customizable**: Easily configure different LLMs to power the agents that power mobile-use. Supports OpenAI, Google, xAI, OpenRouter, MiniMax, and more.
+- 🔧 **Extensible & Customizable**: Easily configure different LLMs to power the agents that power mobile-use. Supports OpenAI, Google, xAI, OpenRouter, TrustedRouter, MiniMax, and more.
 
 ## Benchmarks
 
@@ -89,6 +89,15 @@ Mobile-use runs on your own Android or iOS device with your choice of supported 
 
     1. Set `OPEN_ROUTER_API_KEY` in your `.env`
     2. Copy the contents of the `recommended` preset object from `llm-config.defaults.jsonc` into your `llm-config.override.jsonc`
+
+    **Using TrustedRouter:**
+
+    One [TrustedRouter](https://trustedrouter.com?utm_source=mobile-use) key also covers models from many vendors, through attested, encrypted gateways.
+
+    1. Create a [key](https://trustedrouter.com/console/api-keys?utm_source=mobile-use) and set `TRUSTEDROUTER_API_KEY` in your `.env`
+    2. Copy the contents of the `trustedrouter` preset object from `llm-config.defaults.jsonc` into your `llm-config.override.jsonc`, or set `"provider": "trustedrouter"` on individual agent nodes.
+
+    Available models: any `id` from the [public model list](https://api.trustedrouter.com/v1/models) whose `supported_parameters` include `tools` and `structured_outputs`.
 
     **Using MiniMax:**
 

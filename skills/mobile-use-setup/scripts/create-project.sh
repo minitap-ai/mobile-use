@@ -23,6 +23,7 @@ uv add minitap-mobile-use python-dotenv
 cat > .env.example << 'EOF'
 # Configure the provider used by llm-config.override.jsonc.
 OPEN_ROUTER_API_KEY=your_openrouter_key_here
+# TRUSTEDROUTER_API_KEY=your_trustedrouter_key_here
 # MINITAP_API_KEY=your_minitap_key_here
 # OPENAI_API_KEY=your_openai_key_here
 # ANTHROPIC_API_KEY=your_anthropic_key_here
