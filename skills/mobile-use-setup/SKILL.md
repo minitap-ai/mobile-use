@@ -13,7 +13,7 @@ Ask only for information not already provided:
 
 1. Target: iOS, Android, or both.
 2. Device path: local physical device/emulator, BrowserStack, or a Minitap cloud device.
-3. LLM provider: Minitap API, OpenAI, Anthropic, Google, OpenRouter, a local model, or another supported provider.
+3. LLM provider: Minitap API, OpenAI, Anthropic, Google, OpenRouter, TrustedRouter, a local model, or another supported provider.
 
 ## Check Prerequisites
 

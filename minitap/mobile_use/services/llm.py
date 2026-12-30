@@ -222,6 +222,18 @@ def get_openrouter_llm(
     return client
 
 
+def get_trustedrouter_llm(model_name: str, temperature: float = 1) -> ChatOpenAI:
+    assert settings.TRUSTEDROUTER_API_KEY is not None
+    client = ChatOpenAI(
+        model=model_name,
+        api_key=settings.TRUSTEDROUTER_API_KEY,
+        temperature=temperature,
+        base_url="https://api.trustedrouter.com/v1",
+        default_headers={"X-Title": "mobile-use"},
+    )
+    return client
+
+
 def get_grok_llm(model_name: str, temperature: float = 1) -> ChatOpenAI:
     assert settings.XAI_API_KEY is not None
     client = ChatOpenAI(
@@ -348,6 +360,8 @@ def get_llm(
             provider_routing=llm.openrouter_provider,
             callbacks=callbacks,
         )
+    elif llm.provider == "trustedrouter":
+        client = get_trustedrouter_llm(llm.model, temperature)
     elif llm.provider == "xai":
         client = get_grok_llm(llm.model, temperature)
     elif llm.provider == "azure":

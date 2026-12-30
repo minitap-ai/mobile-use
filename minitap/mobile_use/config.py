@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: SecretStr | None = None
     AZURE_API_KEY: SecretStr | None = None
     MINIMAX_API_KEY: SecretStr | None = None
+    TRUSTEDROUTER_API_KEY: SecretStr | None = None
     MINITAP_API_KEY: SecretStr | None = None
 
     OPENAI_BASE_URL: str | None = None
@@ -105,7 +106,16 @@ def record_events(output_path: Path | None, events: list[str] | BaseModel | Any)
 ### LLM Configuration
 
 LLMProvider = Literal[
-    "openai", "google", "openrouter", "xai", "vertexai", "minitap", "anthropic", "azure", "minimax"
+    "openai",
+    "google",
+    "openrouter",
+    "trustedrouter",
+    "xai",
+    "vertexai",
+    "minitap",
+    "anthropic",
+    "azure",
+    "minimax",
 ]
 LLMUtilsNode = Literal["outputter", "hopper", "video_analyzer"]
 LLMUtilsNodeWithFallback = LLMUtilsNode
@@ -160,6 +170,9 @@ class LLM(BaseModel):
             case "openrouter":
                 if not settings.OPEN_ROUTER_API_KEY:
                     raise Exception(f"{name} requires OPEN_ROUTER_API_KEY in .env")
+            case "trustedrouter":
+                if not settings.TRUSTEDROUTER_API_KEY:
+                    raise Exception(f"{name} requires TRUSTEDROUTER_API_KEY in .env")
             case "xai":
                 if not settings.XAI_API_KEY:
                     raise Exception(f"{name} requires XAI_API_KEY in .env")
