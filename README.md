@@ -12,7 +12,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/minitap-ai/mobile-use?style=for-the-badge&color=e0a8dd)](https://github.com/minitap-ai/mobile-use/stargazers)
 
 <h3>
-    <a href="https://docs.minitap.ai/v2/mcp-server/introduction"><b>📚 Documentation</b></a> •
+    <a href="https://docs.minitap.ai/mobile-use-sdk/introduction"><b>📚 Documentation</b></a> •
     <a href="https://arxiv.org/abs/2602.07787"><b>📃 Paper</b></a>
 
 </h3>
@@ -39,12 +39,6 @@ Mobile-use is a powerful, open-source AI agent that controls your Android or IOS
 - 🔧 **Extensible & Customizable**: Easily configure different LLMs to power the agents that power mobile-use. Supports OpenAI, Google, xAI, OpenRouter, MiniMax, and more.
 
 ## Benchmarks
-
-<p align="center">
-  <a href="https://minitap.ai/benchmark">
-    <img src="https://files.peachworlds.com/website/2b590171-669d-42ce-b4b5-ce6eae83a9d8/scorerank-140126.webp" alt="Project banner" />
-  </a>
-</p>
 
 We stand as the top performers and the first to have completed 100% of the AndroidWorld benchmark.
 
